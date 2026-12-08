@@ -39,7 +39,7 @@ const fr: Record<string, string> = {
   "Auditor": "Auditeur",
   "The books for an Australian company.": "Les livres d’une entreprise australienne.",
   "Tax invoices, supplier bills, GST, and a BAS worksheet. Approval is optional. The financial year starts on 1 July.": "Factures fiscales, factures fournisseurs, GST et une feuille BAS. L’approbation est facultative. L’exercice commence le 1er juillet.",
-  "Sample password accounti123. Company /harbour.": "Mot de passe d’exemple accounti123. Entreprise /harbour.",
+  "Demo company /harbour.": "Demo /harbour.",
 };
 
 const nl: Record<string, string> = {
@@ -77,7 +77,7 @@ const nl: Record<string, string> = {
   "Auditor": "Auditor",
   "The books for an Australian company.": "De boeken van een Australisch bedrijf.",
   "Tax invoices, supplier bills, GST, and a BAS worksheet. Approval is optional. The financial year starts on 1 July.": "Belastingfacturen, leveranciersfacturen, GST en een BAS-werkblad. Goedkeuring is optioneel. Het boekjaar begint op 1 juli.",
-  "Sample password accounti123. Company /harbour.": "Voorbeeldwachtwoord accounti123. Bedrijf /harbour.",
+  "Demo company /harbour.": "Demo /harbour.",
 };
 
 const es: Record<string, string> = {
@@ -115,7 +115,7 @@ const es: Record<string, string> = {
   "Auditor": "Auditor",
   "The books for an Australian company.": "Los libros de una empresa australiana.",
   "Tax invoices, supplier bills, GST, and a BAS worksheet. Approval is optional. The financial year starts on 1 July.": "Facturas fiscales, facturas de proveedores, GST y una hoja BAS. La aprobación es opcional. El ejercicio empieza el 1 de julio.",
-  "Sample password accounti123. Company /harbour.": "Contraseña de ejemplo accounti123. Empresa /harbour.",
+  "Demo company /harbour.": "Demo /harbour.",
 };
 
 const ar: Record<string, string> = {
@@ -153,7 +153,7 @@ const ar: Record<string, string> = {
   "Auditor": "المدقق",
   "The books for an Australian company.": "دفاتر شركة أسترالية.",
   "Tax invoices, supplier bills, GST, and a BAS worksheet. Approval is optional. The financial year starts on 1 July.": "فواتير ضريبية وفواتير موردين وGST وورقة BAS. الموافقة اختيارية. تبدأ السنة المالية في 1 يوليو.",
-  "Sample password accounti123. Company /harbour.": "كلمة المرور التجريبية accounti123. الشركة /harbour.",
+  "Demo company /harbour.": "Demo /harbour.",
 };
 
 const fa: Record<string, string> = {
@@ -191,7 +191,7 @@ const fa: Record<string, string> = {
   "Auditor": "حسابرس",
   "The books for an Australian company.": "دفاتر یک شرکت استرالیایی.",
   "Tax invoices, supplier bills, GST, and a BAS worksheet. Approval is optional. The financial year starts on 1 July.": "فاکتور مالیاتی، صورتحساب تأمین‌کننده، GST و برگهٔ BAS. تأیید اختیاری است. سال مالی از ۱ ژوئیه شروع می‌شود.",
-  "Sample password accounti123. Company /harbour.": "گذرواژهٔ نمونه accounti123. شرکت /harbour.",
+  "Demo company /harbour.": "Demo /harbour.",
 };
 
 const catalogs: Record<Exclude<AppLanguage, "en">, Record<string, string>> = { fr, nl, es, ar, fa };

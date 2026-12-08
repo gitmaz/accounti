@@ -9,7 +9,7 @@ export const ACCOUNTI_SIGNIN: AccountiSignInCopy = {
   kicker: "Accounti",
   title: "The books for an Australian company.",
   lead: "Tax invoices, supplier bills, GST, and a BAS worksheet. Approval is optional. The financial year starts on 1 July.",
-  note: "Sample password accounti123. Company /harbour.",
+  note: "Demo company /harbour.",
 };
 
 export function readSignInCopy(raw: unknown): AccountiSignInCopy {

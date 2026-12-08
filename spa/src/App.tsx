@@ -111,7 +111,7 @@ function SignInPage() {
   const navigate = useNavigate();
   const hintedEmail = params.get("email")?.trim() || "";
   const [email, setEmail] = useState(hintedEmail || "bookkeeper@accounti.demo");
-  const [password, setPassword] = useState(hintedEmail ? "" : "accounti123");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [copy, setCopy] = useState<AccountiSignInCopy>(ACCOUNTI_SIGNIN);
@@ -160,7 +160,7 @@ function SignInPage() {
         <button className="ac-solid" type="submit" disabled={pending}>{pending ? say("Signing in…") : say("Sign in")}</button>
         <div className="ac-samples">
           {SAMPLES.map(([label, sample]) => (
-            <button key={sample} type="button" onClick={() => { setEmail(sample); setPassword("accounti123"); }}>{say(label)}</button>
+            <button key={sample} type="button" onClick={() => { setEmail(sample); setPassword(""); }}>{say(label)}</button>
           ))}
         </div>
         <p className="ac-fine">{shown.note}</p>
