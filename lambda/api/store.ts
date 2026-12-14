@@ -205,9 +205,22 @@ export function resetStoreForTests(): void {
 
 export function getStore(): Store {
   if (cached) return cached;
-  if ((process.env.STORE || "memory") === "dynamo") cached = new DynamoStore();
-  else cached = new MemoryStore(process.env.STORE_FILE);
+  const mode = (process.env.STORE || "memory").toLowerCase();
+  if (mode === "dynamo") {
+    cached = new DynamoStore();
+  } else {
+    const file =
+      process.env.STORE_FILE ||
+      (mode === "json" || mode === "file" || mode === "filesystem" ? "data/store.json" : undefined);
+    cached = new MemoryStore(file);
+  }
   return cached;
+}
+
+/** Local filesystem mode (not DynamoDB). */
+export function isFilesystemStore(): boolean {
+  const mode = (process.env.STORE || "memory").toLowerCase();
+  return mode !== "dynamo";
 }
 
 async function ensureAccountSpecs(store: Store, specs: Array<Omit<Account, "passwordHash">>): Promise<void> {

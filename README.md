@@ -29,7 +29,14 @@ npm test
 npm run dev
 ```
 
-The local SPA is http://localhost:3060 and the API is http://localhost:3061.
+`npm run dev` is **fully local / offline** (no DynamoDB or Cognito):
+
+| Process | Port | Persistence |
+|---------|------|-------------|
+| Accounti SPA | 3060 | — |
+| Accounti API | 3061 | `data/store.json` |
+
+It frees ports **3060** / **3061** if something is already listening, then starts fresh.
 
 ## E2E tests (local, no deploy)
 

@@ -14,7 +14,7 @@ import type { BookDocument, Company, Member, Reconciliation, Role, SmtpSettings,
 import { accountGroups, accountHasCompany, demoAuthEnabled, identityFromEvent, loginWithPassword, saveAccount } from "./auth";
 import { memberFor, parseAccount, parseContact, parseDocument, roleOf, transitionDocument } from "./books";
 import { hashPassword } from "./passwords";
-import { ensureDemo, getStore, resetAutotestTenant } from "./store";
+import { ensureDemo, getStore, isFilesystemStore, resetAutotestTenant } from "./store";
 
 const json = (statusCode: number, body: unknown): APIGatewayProxyResultV2 => ({
   statusCode,
@@ -217,7 +217,15 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
   if (method === "OPTIONS") return json(200, { ok: true });
   try {
     await ensureDemo();
-    if (method === "GET" && path === "/health") return json(200, { ok: true, service: "accounti", storage: process.env.STORE || "memory" });
+    if (method === "GET" && path === "/health") {
+      return json(200, {
+        ok: true,
+        service: "accounti",
+        storage: isFilesystemStore() ? "filesystem" : "dynamo",
+        storeFile: isFilesystemStore() ? process.env.STORE_FILE || null : null,
+        demoAuth: process.env.DEMO_AUTH !== "0",
+      });
+    }
     if (method === "GET" && path === "/config") {
       return json(200, { product: "accounti", handshake: Boolean(process.env.HANDSHAKE_SAAS_API_URL) });
     }
