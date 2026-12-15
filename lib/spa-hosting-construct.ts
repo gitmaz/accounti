@@ -62,7 +62,8 @@ export class SpaHostingConstruct extends Construct {
         destinationBucket: bucket,
         distribution,
         distributionPaths: ["/*"],
-        memoryLimit: 4096,
+        // Account Lambda memory ceiling is 3008 MiB (4096 fails create).
+        memoryLimit: 3008,
       });
     }
 
