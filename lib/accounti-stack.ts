@@ -33,6 +33,7 @@ export class AccountiStack extends cdk.Stack {
 
     const companies = table("Companies", "slug");
     const accounts = table("Accounts", "email");
+    // Legacy shared books table. Live data is `accounti-{slug}-data`; Lambda copies from here once.
     const books = table("Books", "slug");
     const sesFromEmail =
       process.env.SES_FROM_EMAIL?.trim() ||
@@ -73,6 +74,22 @@ export class AccountiStack extends cdk.Stack {
     companies.grantReadWriteData(apiFn);
     accounts.grantReadWriteData(apiFn);
     books.grantReadWriteData(apiFn);
+    const tableArnPrefix = `arn:aws:dynamodb:${this.region}:${Stack.of(this).account}:table`;
+    apiFn.addToRolePolicy(new iam.PolicyStatement({ actions: ["dynamodb:CreateTable"], resources: ["*"] }));
+    apiFn.addToRolePolicy(
+      new iam.PolicyStatement({
+        actions: [
+          "dynamodb:DescribeTable",
+          "dynamodb:GetItem",
+          "dynamodb:PutItem",
+          "dynamodb:UpdateItem",
+          "dynamodb:DeleteItem",
+          "dynamodb:Query",
+          "dynamodb:Scan",
+        ],
+        resources: [`${tableArnPrefix}/accounti-*-data`, `${tableArnPrefix}/accounti-*-data/index/*`],
+      }),
+    );
     apiFn.addToRolePolicy(
       new iam.PolicyStatement({
         actions: ["ses:SendEmail", "ses:SendRawEmail"],

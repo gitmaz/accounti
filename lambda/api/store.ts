@@ -1,9 +1,15 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { dirname } from "path";
-import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
+import {
+  CreateTableCommand,
+  DescribeTableCommand,
+  DynamoDBClient,
+  ResourceInUseException,
+  waitUntilTableExists,
+} from "@aws-sdk/client-dynamodb";
 import { DeleteCommand, DynamoDBDocumentClient, GetCommand, PutCommand, ScanCommand } from "@aws-sdk/lib-dynamodb";
 
-import { AUTOTEST_COMPANY_SLUG } from "../../lib/company";
+import { AUTOTEST_COMPANY_SLUG, tenantDataTableName } from "../../lib/company";
 import { groupsForRole } from "../../shared/access";
 import { normalizeDialogFieldsConfig } from "../../shared/fields";
 import {
@@ -21,6 +27,7 @@ import type { Account, Company, TenantData } from "../../shared/types";
 import { hashPassword, SAMPLE_PASSWORD } from "./passwords";
 
 const SIGNIN_SLUG = "__signin";
+const BOOKS_SK = "BOOKS";
 
 type MemoryShape = {
   companies: Company[];
@@ -143,7 +150,9 @@ class MemoryStore implements Store {
 }
 
 class DynamoStore implements Store {
-  private readonly doc = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+  private readonly raw = new DynamoDBClient({});
+  private readonly doc = DynamoDBDocumentClient.from(this.raw);
+  private readonly ready = new Set<string>();
 
   private companies() {
     return process.env.COMPANIES_TABLE_NAME || "accounti-companies";
@@ -151,7 +160,8 @@ class DynamoStore implements Store {
   private accounts() {
     return process.env.ACCOUNTS_TABLE_NAME || "accounti-accounts";
   }
-  private books() {
+  /** Legacy shared table. Copied once into `accounti-{slug}-data` when that company is opened. */
+  private legacyBooks() {
     return process.env.BOOKS_TABLE_NAME || "accounti-books";
   }
 
@@ -181,11 +191,13 @@ class DynamoStore implements Store {
     return (res.Items || []) as Account[];
   }
   async load(slug: string) {
-    const res = await this.doc.send(new GetCommand({ TableName: this.books(), Key: { slug } }));
+    const tableName = await this.ensureTenantTable(slug);
+    const res = await this.doc.send(new GetCommand({ TableName: tableName, Key: { pk: slug, sk: BOOKS_SK } }));
     return hydrate((res.Item as { tenant?: TenantData } | undefined)?.tenant);
   }
   async replaceTenant(slug: string, data: TenantData) {
-    await this.doc.send(new PutCommand({ TableName: this.books(), Item: { slug, tenant: data } }));
+    const tableName = await this.ensureTenantTable(slug);
+    await this.doc.send(new PutCommand({ TableName: tableName, Item: { pk: slug, sk: BOOKS_SK, tenant: data } }));
   }
   async getSignIn() {
     const res = await this.doc.send(new GetCommand({ TableName: this.companies(), Key: { slug: SIGNIN_SLUG } }));
@@ -194,6 +206,67 @@ class DynamoStore implements Store {
   }
   async putSignIn(copy: Record<string, string>) {
     await this.doc.send(new PutCommand({ TableName: this.companies(), Item: { slug: SIGNIN_SLUG, copy } }));
+  }
+
+  private async ensureTenantTable(slug: string): Promise<string> {
+    const tableName = tenantDataTableName(slug);
+    if (this.ready.has(slug)) return tableName;
+    try {
+      await this.raw.send(new DescribeTableCommand({ TableName: tableName }));
+    } catch (error) {
+      const name = error && typeof error === "object" && "name" in error ? String(error.name) : "";
+      if (name !== "ResourceNotFoundException") throw error;
+      try {
+        await this.raw.send(
+          new CreateTableCommand({
+            TableName: tableName,
+            BillingMode: "PAY_PER_REQUEST",
+            AttributeDefinitions: [
+              { AttributeName: "pk", AttributeType: "S" },
+              { AttributeName: "sk", AttributeType: "S" },
+            ],
+            KeySchema: [
+              { AttributeName: "pk", KeyType: "HASH" },
+              { AttributeName: "sk", KeyType: "RANGE" },
+            ],
+          }),
+        );
+      } catch (createError) {
+        if (!(createError instanceof ResourceInUseException)) {
+          const createName =
+            createError && typeof createError === "object" && "name" in createError
+              ? String(createError.name)
+              : "";
+          if (createName !== "ResourceInUseException") throw createError;
+        }
+      }
+      await waitUntilTableExists({ client: this.raw, maxWaitTime: 50 }, { TableName: tableName });
+    }
+    await this.migrateLegacyBooksIfNeeded(slug, tableName);
+    this.ready.add(slug);
+    return tableName;
+  }
+
+  /** Copy the old shared `accounti-books` row into the per-company table once. */
+  private async migrateLegacyBooksIfNeeded(slug: string, tableName: string): Promise<void> {
+    const existing = await this.doc.send(
+      new GetCommand({ TableName: tableName, Key: { pk: slug, sk: BOOKS_SK } }),
+    );
+    if (existing.Item) return;
+    try {
+      const legacy = await this.doc.send(
+        new GetCommand({ TableName: this.legacyBooks(), Key: { slug } }),
+      );
+      const tenant = (legacy.Item as { tenant?: TenantData } | undefined)?.tenant;
+      if (!tenant) return;
+      await this.doc.send(
+        new PutCommand({ TableName: tableName, Item: { pk: slug, sk: BOOKS_SK, tenant } }),
+      );
+    } catch (error) {
+      const name = error && typeof error === "object" && "name" in error ? String(error.name) : "";
+      if (name === "ResourceNotFoundException") return;
+      throw error;
+    }
   }
 }
 

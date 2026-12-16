@@ -1,6 +1,5 @@
 /**
- * Backup, restore, or sync Accounti company data (company row + books blob + that company's accounts).
- * Books live in the shared accounti-books table (one item per slug), not a per-company table.
+ * Backup, restore, or sync Accounti company data (company row + tenant table + that company's accounts).
  *
  *   npm run account:backup
  *   npm run account:backup -- harbour
@@ -14,25 +13,25 @@
  *
  * With no company argument, every company is backed up, restored, or synced (each under backups/<stage>/<slug>/).
  * With a slug or name, only that company is touched.
- * Sync backs up on the source platform, then restores onto the destination.
+ * Sync backs up on the source platform, then restores onto the destination (creating the data table if needed).
  * --use-local-backup skips the source backup when backups/<from>/<slug>/ already has a JSON file.
  */
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   BatchWriteItemCommand,
+  CreateTableCommand,
   DescribeTableCommand,
   DynamoDBClient,
-  GetItemCommand,
   PutItemCommand,
   ScanCommand,
+  waitUntilTableExists,
 } from "@aws-sdk/client-dynamodb";
 
 const FORMAT = "accounti-account-backup-v1";
 const REGION_DEFAULT = "ap-southeast-2";
 const COMPANIES_TABLE = "accounti-companies";
 const ACCOUNTS_TABLE = "accounti-accounts";
-const BOOKS_TABLE = "accounti-books";
 const PLATFORMS = {
   dev: { stage: "dev", profile: "default" },
   test: { stage: "test", profile: "dev-test-1" },
@@ -41,6 +40,10 @@ const PLATFORMS = {
 
 function isValidCompanySlug(slug) {
   return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length >= 1 && slug.length <= 64;
+}
+
+function tenantDataTableName(slug) {
+  return `accounti-${slug}-data`;
 }
 
 function backupDir(stage, slug) {
@@ -152,6 +155,7 @@ function fromJsonSafe(value) {
 
 function clientFor(flags) {
   const profile = flags.profile || platformOf(flags.stage).profile;
+  // Bind the profile on the client so source and dest can coexist in one process.
   return {
     profile,
     client: new DynamoDBClient({ region: flags.region, profile }),
@@ -167,6 +171,33 @@ async function tableExists(client, tableName) {
     if (name === "ResourceNotFoundException") return false;
     throw error;
   }
+}
+
+async function ensureTenantTable(client, slug) {
+  const tableName = tenantDataTableName(slug);
+  if (await tableExists(client, tableName)) return tableName;
+  console.log(`Creating ${tableName}…`);
+  try {
+    await client.send(
+      new CreateTableCommand({
+        TableName: tableName,
+        BillingMode: "PAY_PER_REQUEST",
+        AttributeDefinitions: [
+          { AttributeName: "pk", AttributeType: "S" },
+          { AttributeName: "sk", AttributeType: "S" },
+        ],
+        KeySchema: [
+          { AttributeName: "pk", KeyType: "HASH" },
+          { AttributeName: "sk", KeyType: "RANGE" },
+        ],
+      }),
+    );
+  } catch (error) {
+    const name = error && typeof error === "object" && "name" in error ? String(error.name) : "";
+    if (name !== "ResourceInUseException") throw error;
+  }
+  await waitUntilTableExists({ client, maxWaitTime: 60 }, { TableName: tableName });
+  return tableName;
 }
 
 async function scanAll(client, tableName) {
@@ -194,6 +225,11 @@ async function writeBatches(client, tableName, requests) {
       pending = { [tableName]: left };
     }
   }
+}
+
+function keyOf(item) {
+  if (!item.pk || !item.sk) throw new Error("Backup item is missing pk or sk");
+  return { pk: item.pk, sk: item.sk };
 }
 
 function accountBelongs(item, slug) {
@@ -260,23 +296,16 @@ async function findLocalBackup(stage, slug) {
   }
 }
 
-async function getBooksItem(client, slug) {
-  if (!(await tableExists(client, BOOKS_TABLE))) return null;
-  const result = await client.send(
-    new GetItemCommand({ TableName: BOOKS_TABLE, Key: { slug: { S: slug } } }),
-  );
-  return result.Item ?? null;
-}
-
-async function backupOne(client, profile, company, flags, { requireBooks = true } = {}) {
+async function backupOne(client, profile, company, flags, { requireTable = true } = {}) {
   const { slug, name } = company;
-  const books = await getBooksItem(client, slug);
-  if (!books) {
-    const message = `No books row for ${slug} in ${BOOKS_TABLE}. Open the company once so it can be saved.`;
-    if (requireBooks) throw new Error(message);
+  const tableName = tenantDataTableName(slug);
+  if (!(await tableExists(client, tableName))) {
+    const message = `Table ${tableName} does not exist. Open the company once so it can be created.`;
+    if (requireTable) throw new Error(message);
     console.warn(`Skipping ${name} (${slug}): ${message}`);
     return null;
   }
+  const items = await scanAll(client, tableName);
   const accounts = (
     (await tableExists(client, ACCOUNTS_TABLE)) ? await scanAll(client, ACCOUNTS_TABLE) : []
   ).filter((item) => accountBelongs(item, slug));
@@ -289,7 +318,8 @@ async function backupOne(client, profile, company, flags, { requireBooks = true 
     name,
     exportedAt: new Date().toISOString(),
     company: company.item,
-    books,
+    table: tableName,
+    items,
     accounts,
   };
   const dir = backupDir(flags.stage, slug);
@@ -297,7 +327,7 @@ async function backupOne(client, profile, company, flags, { requireBooks = true 
   const file = path.join(dir, `${stamp()}.json`);
   await writeFile(file, `${JSON.stringify(toJsonSafe(fileBody), null, 2)}\n`);
   console.log(`Backed up ${name} (${slug}) — ${flags.stage}, profile ${profile}`);
-  console.log(`  ${BOOKS_TABLE}: books row present`);
+  console.log(`  ${tableName}: ${items.length}`);
   console.log(`  accounts: ${accounts.length}`);
   console.log(`  folder: ${dir}`);
   console.log(`  file: ${file}`);
@@ -309,7 +339,7 @@ async function restoreOne(
   profile,
   company,
   flags,
-  { requireBackup = true, crossStage = false, backupStage = "" } = {},
+  { requireBackup = true, crossStage = false, createTable = false, backupStage = "" } = {},
 ) {
   const { slug, name } = company;
   let file;
@@ -326,9 +356,9 @@ async function restoreOne(
   if (!crossStage && backupFile.stage !== flags.stage) {
     throw new Error(`File is from stage "${backupFile.stage}". Pass --stage ${backupFile.stage}.`);
   }
-  if (!backupFile.books) throw new Error(`Backup is missing books for ${slug}`);
+  const tableName = tenantDataTableName(slug);
   console.log(`Restore ${name} (${slug}) from ${file}`);
-  console.log(`  ${BOOKS_TABLE}: books row will replace the live item for this company only`);
+  console.log(`  ${tableName}: ${backupFile.items.length} items will replace the live table for this company only`);
   if (crossStage && backupFile.stage !== flags.stage) {
     console.log(`  cross-stage: backup from ${backupFile.stage} → ${flags.stage}`);
   }
@@ -336,15 +366,25 @@ async function restoreOne(
     console.log("Re-run with --yes to replace the live rows.");
     return false;
   }
-  if (!(await tableExists(client, BOOKS_TABLE))) {
-    const message = `Table ${BOOKS_TABLE} does not exist on ${flags.stage}.`;
+  if (createTable) {
+    await ensureTenantTable(client, slug);
+  } else if (!(await tableExists(client, tableName))) {
+    const message = `Table ${tableName} does not exist. Open the company once before restoring.`;
     if (requireBackup) throw new Error(message);
     console.warn(`Skipping ${name} (${slug}): ${message}`);
     return false;
   }
   console.log(`Writing with profile ${profile}`);
-  await client.send(
-    new PutItemCommand({ TableName: BOOKS_TABLE, Item: backupFile.books }),
+  const current = await scanAll(client, tableName);
+  await writeBatches(
+    client,
+    tableName,
+    current.map((item) => ({ DeleteRequest: { Key: keyOf(item) } })),
+  );
+  await writeBatches(
+    client,
+    tableName,
+    backupFile.items.map((item) => ({ PutRequest: { Item: item } })),
   );
   if (backupFile.company) {
     await client.send(new PutItemCommand({ TableName: COMPANIES_TABLE, Item: backupFile.company }));
@@ -376,7 +416,7 @@ async function backup(companyId, flags) {
   console.log(`Backing up ${companies.length} companies on ${flags.stage}…`);
   let done = 0;
   for (const company of companies) {
-    const file = await backupOne(client, profile, company, flags, { requireBooks: false });
+    const file = await backupOne(client, profile, company, flags, { requireTable: false });
     if (file) done += 1;
   }
   console.log(`Done. Backed up ${done} of ${companies.length} companies.`);
@@ -452,12 +492,13 @@ async function sync(companyId, flags) {
         console.log(`No local backup in ${backupDir(from.stage, company.slug)} — backing up from ${from.id}`);
       }
       file = await backupOne(source.client, source.profile, company, sourceFlags, {
-        requireBooks: companies.length === 1,
+        requireTable: companies.length === 1,
       });
     }
     if (!file) continue;
     const ok = await restoreOne(dest.client, dest.profile, company, { ...destFlags, file }, {
       crossStage: true,
+      createTable: true,
       backupStage: from.stage,
     });
     if (ok) done += 1;

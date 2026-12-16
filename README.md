@@ -93,7 +93,7 @@ npx cdk deploy --all -c stage=dev -c spaHosting=cloudfront -c spaUpload=true --r
 
 ## AWS account data
 
-Tables: `accounti-companies`, `accounti-accounts`, and shared `accounti-books` (one books row per company slug).
+Tables: `accounti-companies`, `accounti-accounts`, and `accounti-{slug}-data` (that company only). The old shared `accounti-books` table is copied into a company table the first time that company is opened.
 
 ```bash
 npm run account:backup
