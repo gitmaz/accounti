@@ -90,3 +90,21 @@ Pass any extra Playwright args after `--`, for example `npm run test:e2e:headed 
 npm run spa:build
 npx cdk deploy --all -c stage=dev -c spaHosting=cloudfront -c spaUpload=true --require-approval never
 ```
+
+## AWS account data
+
+Tables: `accounti-companies`, `accounti-accounts`, and shared `accounti-books` (one books row per company slug).
+
+```bash
+npm run account:backup
+npm run account:backup -- harbour
+npm run account:backup -- "Harbour Office"
+npm run account:restore --yes
+npm run account:restore -- harbour --yes
+npm run account:restore -- "Harbour Office" --file backups/dev/harbour/<file>.json --yes
+npm run account:sync -- harbour --from=dev --to=prod --yes
+npm run account:sync -- "Harbour Office" --from=dev --to=prod --yes
+npm run account:sync -- harbour --from=dev --to=prod --use-local-backup --yes
+```
+
+Omit the company to backup, restore, or sync every company. With a slug or name, only that company is touched. Files land in `backups/<stage>/<slug>/`. Restore without `--file` uses the newest backup in that folder. Sync backs up on the source platform then restores onto the destination (`dev` → profile `default`, `prod` → `prod-1`). With `--use-local-backup`, sync skips the source backup when that folder already has a JSON file. `backups/` is gitignored.

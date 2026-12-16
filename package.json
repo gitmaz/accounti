@@ -15,7 +15,10 @@
     "api:dev": "tsx server/local.ts",
     "dev": "node scripts/dev.mjs",
     "test:e2e": "node scripts/e2e-run.mjs",
-    "test:e2e:headed": "node scripts/e2e-run.mjs --headed"
+    "test:e2e:headed": "node scripts/e2e-run.mjs --headed",
+    "account:backup": "node scripts/account-data.mjs backup",
+    "account:restore": "node scripts/account-data.mjs restore",
+    "account:sync": "node scripts/account-data.mjs sync"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.787.0",

@@ -1,6 +1,7 @@
 node_modules/
 dist/
 cdk.out/
+backups/
 spa/dist/
 spa/node_modules/
 data/store.json
