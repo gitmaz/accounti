@@ -1,35 +1,43 @@
 {
   "bookkeeper signs in and sees empty invoices": {
     "id": "bookkeeper-sign-in",
-    "description": "Bookkeeper signs in and sees an empty invoice list"
+    "description": "Bookkeeper signs in and sees an empty invoice list",
+    "youtubeUrl": "https://www.youtube.com/watch?v=_mO_wvLBeiA"
   },
   "create invoice, post, and mark paid": {
     "id": "invoice-post-pay",
-    "description": "Create an invoice, post it, and mark it paid"
+    "description": "Create an invoice, post it, and mark it paid",
+    "youtubeUrl": "https://www.youtube.com/watch?v=MxhEL3sKDXg"
   },
   "bill needs two-step approval before post": {
     "id": "bill-two-step-approval",
-    "description": "Submit a bill for two-step approval, then post and pay it"
+    "description": "Submit a bill for two-step approval, then post and pay it",
+    "youtubeUrl": "https://www.youtube.com/watch?v=lW8KN0Dqegs"
   },
   "journal balances, then approve and post": {
     "id": "journal-approve-post",
-    "description": "Balance a journal entry, approve it, and post it"
+    "description": "Balance a journal entry, approve it, and post it",
+    "youtubeUrl": "https://www.youtube.com/watch?v=PX0TP7QRA-I"
   },
   "bookkeeper adds a contact with a valid ABN": {
     "id": "add-contact-abn",
-    "description": "Add a customer contact with a validated Australian ABN"
+    "description": "Add a customer contact with a validated Australian ABN",
+    "youtubeUrl": "https://www.youtube.com/watch?v=8_oojJOa_nI"
   },
   "admin renames a label, adds a field, and saves settings": {
     "id": "settings-fields",
-    "description": "Admin renames a label, adds a custom field, and saves settings"
+    "description": "Admin renames a label, adds a custom field, and saves settings",
+    "youtubeUrl": "https://www.youtube.com/watch?v=u7edYln3u8g"
   },
   "admin adds a person and that person can sign in": {
     "id": "add-person",
-    "description": "Admin adds a person who can then sign in"
+    "description": "Admin adds a person who can then sign in",
+    "youtubeUrl": "https://www.youtube.com/watch?v=0Zi92ik3xkM"
   },
   "approver and auditor cannot create documents": {
     "id": "role-limits",
-    "description": "Approver and auditor roles cannot create documents or open Settings"
+    "description": "Approver and auditor roles cannot create documents or open Settings",
+    "youtubeUrl": "https://www.youtube.com/watch?v=PbEopQgopUw"
   },
   "search finds a posted invoice and reports open": {
     "id": "search-and-reports",
