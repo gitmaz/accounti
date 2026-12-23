@@ -1,0 +1,38 @@
+{
+  "bookkeeper signs in and sees empty invoices": {
+    "id": "bookkeeper-sign-in",
+    "description": "Bookkeeper signs in and sees an empty invoice list"
+  },
+  "create invoice, post, and mark paid": {
+    "id": "invoice-post-pay",
+    "description": "Create an invoice, post it, and mark it paid"
+  },
+  "bill needs two-step approval before post": {
+    "id": "bill-two-step-approval",
+    "description": "Submit a bill for two-step approval, then post and pay it"
+  },
+  "journal balances, then approve and post": {
+    "id": "journal-approve-post",
+    "description": "Balance a journal entry, approve it, and post it"
+  },
+  "bookkeeper adds a contact with a valid ABN": {
+    "id": "add-contact-abn",
+    "description": "Add a customer contact with a validated Australian ABN"
+  },
+  "admin renames a label, adds a field, and saves settings": {
+    "id": "settings-fields",
+    "description": "Admin renames a label, adds a custom field, and saves settings"
+  },
+  "admin adds a person and that person can sign in": {
+    "id": "add-person",
+    "description": "Admin adds a person who can then sign in"
+  },
+  "approver and auditor cannot create documents": {
+    "id": "role-limits",
+    "description": "Approver and auditor roles cannot create documents or open Settings"
+  },
+  "search finds a posted invoice and reports open": {
+    "id": "search-and-reports",
+    "description": "Search for a posted invoice and open Profit and Loss and BAS reports"
+  }
+}

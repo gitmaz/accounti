@@ -119,6 +119,7 @@ async function showToast(page: Page, message: string, kind: "test" | "stage" | "
 }
 
 export async function announceTest(page: Page, title: string): Promise<void> {
+  if (process.env.E2E_EMBED_INTRO !== "1") return;
   await showToast(page, title, "test");
 }
 

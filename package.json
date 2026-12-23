@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "description": "Accounti — Australian company books (AWS CDK, React)",
   "private": true,
-  "engines": { "node": ">=20.0.0" },
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",
     "cdk": "cdk",
@@ -18,7 +20,10 @@
     "test:e2e:headed": "node scripts/e2e-run.mjs --headed",
     "account:backup": "node scripts/account-data.mjs backup",
     "account:restore": "node scripts/account-data.mjs restore",
-    "account:sync": "node scripts/account-data.mjs sync"
+    "account:sync": "node scripts/account-data.mjs sync",
+    "test:e2e:guide": "node scripts/e2e-run.mjs --guide",
+    "guide:publish": "node scripts/publish-guide-from-results.mjs",
+    "guide:sync": "node scripts/sync-guide-videos.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.787.0",
